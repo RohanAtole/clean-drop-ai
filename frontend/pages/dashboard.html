@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard – CleanDrop AI</title>
+  <meta name="description" content="CleanDrop AI dashboard – View your statistics, recent orders, and quick actions."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+  <!-- Navbar -->
+  <div id="navbar-container"></div>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 id="dashboard-greeting">👋 Welcome back!</h1>
+      <p class="page-subtitle">Here's what's happening with CleanDrop AI today</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">💧</div>
+        <div>
+          <div class="stat-value" id="stat-products">—</div>
+          <div class="stat-label">Total Products</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">📦</div>
+        <div>
+          <div class="stat-value" id="stat-orders">—</div>
+          <div class="stat-label" id="stat-orders-label">Total Orders</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow">💳</div>
+        <div>
+          <div class="stat-value" id="stat-payments">—</div>
+          <div class="stat-label">Total Payments</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">👥</div>
+        <div>
+          <div class="stat-value" id="stat-customers">—</div>
+          <div class="stat-label" id="stat-customers-label">Customers</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Orders Table -->
+    <div class="card mb-lg">
+      <div class="flex-between mb-md">
+        <h3>📋 Recent Orders</h3>
+        <a href="admin-orders.html" class="btn btn-outline btn-sm" id="view-all-orders-link">View All →</a>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Product</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="recent-orders-body">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem;">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+      <h3 class="mb-md">⚡ Quick Actions</h3>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        <a href="products.html" class="btn btn-primary" id="qa-products">💧 Browse Products</a>
+        <a href="admin-orders.html" class="btn btn-outline" id="qa-orders">📦 Manage Orders</a>
+        <a href="admin-chatbot.html" class="btn btn-outline" id="qa-chatbot">🤖 Manage FAQs</a>
+        <a href="profile.html" class="btn btn-outline" id="qa-profile">👤 My Profile</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    requireAuth();
+    const user = getUser();
+
+    // Build navbar and set greeting
+    buildNavbar('dashboard');
+    document.getElementById('dashboard-greeting').textContent =
+      `👋 Welcome back, ${user.fullname}!`;
+
+    // Adapt links for Customer role
+    if (user.role === 'CUSTOMER') {
+      document.getElementById('view-all-orders-link').href = 'my-orders.html';
+      document.getElementById('qa-orders').href = 'my-orders.html';
+      document.getElementById('qa-orders').textContent = '📦 My Orders';
+      document.getElementById('qa-chatbot').href = '#';
+      document.getElementById('qa-chatbot').classList.add('hidden');
+      document.getElementById('stat-customers-label').textContent = 'My Payments';
+      document.getElementById('stat-orders-label').textContent = 'My Orders';
+    }
+
+    // Load dashboard statistics
+    async function loadDashboard() {
+      try {
+        const products = await ProductAPI.getAll();
+        document.getElementById('stat-products').textContent = products.length;
+
+        if (user.role === 'ADMIN') {
+          const orders = await OrderAPI.getAll();
+          document.getElementById('stat-orders').textContent = orders.length;
+
+          const payments = await PaymentAPI.getAll();
+          document.getElementById('stat-payments').textContent = payments.length;
+
+          const customers = await ProfileAPI.getAllCustomers();
+          document.getElementById('stat-customers').textContent = customers.length;
+
+          // Render recent 5 orders
+          renderRecentOrders(orders.slice(-5).reverse());
+        } else {
+          const orders = await OrderAPI.getByCustomer(user.userId);
+          document.getElementById('stat-orders').textContent = orders.length;
+
+          const payments = await PaymentAPI.getByCustomer(user.userId);
+          document.getElementById('stat-payments').textContent = payments.length;
+
+          document.getElementById('stat-customers').textContent = '—';
+          renderRecentOrders(orders.slice(-5).reverse());
+        }
+      } catch (err) {
+        showToast('Failed to load dashboard data', 'error');
+      }
+    }
+
+    function renderRecentOrders(orders) {
+      const tbody = document.getElementById('recent-orders-body');
+      if (!orders || orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem;">No orders found</td></tr>';
+        return;
+      }
+      tbody.innerHTML = orders.map(order => `
+        <tr>
+          <td>#${order.oId}</td>
+          <td>${order.product?.name || '—'}</td>
+          <td>${formatDate(order.orderDate)}</td>
+          <td>${formatCurrency(order.fare || 0)}</td>
+          <td>${statusBadge(order.status)}</td>
+        </tr>`).join('');
+    }
+
+    loadDashboard();
+    initChatbot();
+  </script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>All Orders – CleanDrop AI Admin</title>
+  <meta name="description" content="Admin panel to view and manage all customer orders in CleanDrop AI."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+  <div id="navbar-container"></div>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="page-header">
+      <h1>📦 Order Management</h1>
+      <p class="page-subtitle">Review, accept, reject, and track all customer orders</p>
+    </div>
+
+    <!-- Filter Row -->
+    <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;">
+      <select class="form-control" id="status-filter" style="max-width:200px;" onchange="filterOrders(this.value)">
+        <option value="">All Statuses</option>
+        <option value="PENDING">Pending</option>
+        <option value="ACCEPTED">Accepted</option>
+        <option value="REJECTED">Rejected</option>
+        <option value="CANCELLED">Cancelled</option>
+        <option value="DELIVERED">Delivered</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="loadOrders()">↺ Refresh</button>
+    </div>
+
+    <div class="card">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Product</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody">
+            <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    requireAdmin();
+    buildNavbar('orders');
+
+    let allOrders = [];
+
+    async function loadOrders() {
+      try {
+        allOrders = await OrderAPI.getAll();
+        filterOrders(document.getElementById('status-filter').value);
+      } catch (err) {
+        showToast('Failed to load orders', 'error');
+      }
+    }
+
+    function filterOrders(status) {
+      const filtered = status ? allOrders.filter(o => o.status === status) : allOrders;
+      renderOrders(filtered);
+    }
+
+    function renderOrders(orders) {
+      const tbody = document.getElementById('orders-tbody');
+      if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">No orders found</td></tr>';
+        return;
+      }
+      tbody.innerHTML = orders.map(order => `
+        <tr>
+          <td><strong>#${order.oId}</strong></td>
+          <td>${order.customer?.fullname || '—'}</td>
+          <td>${order.product?.name || '—'}</td>
+          <td>${formatDate(order.orderDate)}</td>
+          <td>${formatCurrency(order.fare || 0)}</td>
+          <td>${statusBadge(order.status)}</td>
+          <td>
+            ${order.status === 'PENDING' ? `
+              <button class="btn btn-success btn-sm" onclick="updateStatus(${order.oId}, 'ACCEPTED')">✓ Accept</button>
+              <button class="btn btn-danger btn-sm" onclick="updateStatus(${order.oId}, 'REJECTED')">✗ Reject</button>` : ''}
+            ${order.status === 'ACCEPTED' ? `
+              <button class="btn btn-primary btn-sm" onclick="updateStatus(${order.oId}, 'DELIVERED')">🚚 Deliver</button>` : ''}
+            ${['PENDING','CANCELLED','REJECTED','DELIVERED'].includes(order.status) ? '' : ''}
+          </td>
+        </tr>`).join('');
+    }
+
+    async function updateStatus(orderId, newStatus) {
+      try {
+        await OrderAPI.updateStatus(orderId, newStatus);
+        showToast(`Order #${orderId} marked as ${newStatus}`, 'success');
+        loadOrders();
+      } catch (err) {
+        showToast(err.message || 'Update failed', 'error');
+      }
+    }
+
+    loadOrders();
+    initChatbot();
+  </script>
+</body>
+</html>

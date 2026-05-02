@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CleanDrop AI – Smart Water Purifier Management</title>
+  <meta name="description" content="CleanDrop AI – The smart platform to manage water purifier products, orders, and service. Log in or register to get started."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+      z-index: 1;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 1rem;
+      background: rgba(0,180,216,0.12);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.06em;
+    }
+    .hero h1 {
+      background: linear-gradient(135deg, #ffffff 30%, var(--primary) 70%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1.2rem;
+    }
+    .hero-subtitle {
+      font-size: 1.15rem;
+      color: var(--text-secondary);
+      max-width: 540px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .hero-features {
+      display: flex;
+      gap: 2rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 3.5rem;
+    }
+    .hero-feat {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .hero-feat span.feat-icon { color: var(--primary); font-size: 1rem; }
+    /* Water drop floating animation */
+    .water-drops {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .drop {
+      position: absolute;
+      font-size: 1.5rem;
+      opacity: 0.08;
+      animation: floatDrop linear infinite;
+    }
+    @keyframes floatDrop {
+      0%   { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+      10%  { opacity: 0.08; }
+      90%  { opacity: 0.08; }
+      100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating background drops -->
+  <div class="water-drops" id="water-drops"></div>
+
+  <main class="hero" role="main">
+    <div class="animate-fadeInUp">
+      <div class="hero-badge">💧 AI-Powered Water Management</div>
+      <h1>CleanDrop <span style="-webkit-text-fill-color:var(--primary)">AI</span></h1>
+      <p class="hero-subtitle">
+        The next-generation smart platform for managing water purifiers, tracking orders,
+        and delivering pure water experiences — powered by intelligent automation.
+      </p>
+      <div class="hero-actions">
+        <a href="pages/login.html" class="btn btn-primary btn-lg" id="hero-login-btn">
+          🔐 Login to Dashboard
+        </a>
+        <a href="pages/login.html#register" class="btn btn-outline btn-lg" id="hero-register-btn">
+          ✨ Create Account
+        </a>
+      </div>
+      <div class="hero-features">
+        <div class="hero-feat"><span class="feat-icon">🔐</span> JWT Secured</div>
+        <div class="hero-feat"><span class="feat-icon">🤖</span> AI Chatbot</div>
+        <div class="hero-feat"><span class="feat-icon">📦</span> Order Tracking</div>
+        <div class="hero-feat"><span class="feat-icon">💳</span> Multi-Payment</div>
+        <div class="hero-feat"><span class="feat-icon">👥</span> Role-Based Access</div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script>
+    // Animate background drops
+    const dropsContainer = document.getElementById('water-drops');
+    for (let i = 0; i < 18; i++) {
+      const drop = document.createElement('div');
+      drop.className = 'drop';
+      drop.textContent = '💧';
+      drop.style.left = Math.random() * 100 + 'vw';
+      drop.style.animationDuration = (8 + Math.random() * 12) + 's';
+      drop.style.animationDelay    = (Math.random() * 10) + 's';
+      drop.style.fontSize           = (0.8 + Math.random() * 1.5) + 'rem';
+      dropsContainer.appendChild(drop);
+    }
+    // If already logged in, redirect to dashboard
+    if (localStorage.getItem('cd_token')) {
+      window.location.href = 'pages/dashboard.html';
+    }
+  </script>
+</body>
+</html>

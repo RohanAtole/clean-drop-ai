@@ -1,0 +1,35 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+.mtj.tmp/
+*.iml
+.idea/
+.project
+.settings/
+.classpath
+.factorypath
+
+# Frontend / Web
+node_modules/
+.DS_Store
+*.swp
+*.bak
+dist/
+build/
+
+# IDEs
+.vscode/
+.history/
+*.sublime-project
+*.sublime-workspace
+
+# Local env
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local

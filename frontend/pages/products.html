@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Products – CleanDrop AI</title>
+  <meta name="description" content="Browse and manage CleanDrop AI water purifier products. Search, filter, and order."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+  <div id="navbar-container"></div>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="page-header">
+      <div class="flex-between" style="flex-wrap:wrap;gap:1rem;">
+        <div>
+          <h1>💧 Products</h1>
+          <p class="page-subtitle">Browse our range of smart water purifiers</p>
+        </div>
+        <!-- Admin: Add Product button -->
+        <button class="btn btn-primary hidden" id="add-product-btn" onclick="openProductModal()">
+          + Add Product
+        </button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.5rem;align-items:center;">
+        <div class="search-bar" style="flex:1;min-width:220px;">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search products…" oninput="handleSearch(this.value)"/>
+        </div>
+        <select class="form-control" id="type-filter" style="max-width:180px;" onchange="handleFilter(this.value)">
+          <option value="">All Types</option>
+          <option value="RO">RO</option>
+          <option value="UV">UV</option>
+          <option value="RO+UV">RO+UV</option>
+          <option value="RO+UV+UF">RO+UV+UF</option>
+          <option value="NF+UV">NF+UV</option>
+        </select>
+        <button class="btn btn-outline btn-sm" onclick="loadProducts()">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- Products Grid -->
+    <div class="products-grid" id="products-grid">
+      <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-muted);">
+        <span class="spinner"></span> Loading products…
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div class="modal-overlay hidden" id="product-detail-modal">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <h3 id="modal-product-name">Product Details</h3>
+        <button class="modal-close" onclick="closeModal('product-detail-modal')">✕</button>
+      </div>
+      <div id="modal-product-body"></div>
+      <div style="display:flex;gap:0.75rem;margin-top:1.5rem;flex-wrap:wrap;" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Product Modal (Admin) -->
+  <div class="modal-overlay hidden" id="product-form-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="product-form-title">Add Product</h3>
+        <button class="modal-close" onclick="closeModal('product-form-modal')">✕</button>
+      </div>
+      <form id="product-form" novalidate>
+        <input type="hidden" id="edit-product-id"/>
+        <div class="form-group">
+          <label class="form-label" for="pf-name">Product Name *</label>
+          <input class="form-control" id="pf-name" type="text" placeholder="e.g. AquaPure Pro 5000" required/>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label class="form-label" for="pf-type">Type</label>
+            <input class="form-control" id="pf-type" type="text" placeholder="RO, UV, RO+UV…"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pf-price">Price (₹) *</label>
+            <input class="form-control" id="pf-price" type="number" min="1" placeholder="e.g. 14999" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-stock">Stock</label>
+          <input class="form-control" id="pf-stock" type="number" min="0" placeholder="Available units"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-features">Features</label>
+          <textarea class="form-control" id="pf-features" placeholder="Comma-separated features…"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-description">Description</label>
+          <textarea class="form-control" id="pf-description" placeholder="Full product description…"></textarea>
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+          <button type="submit" class="btn btn-primary" id="product-save-btn">Save Product</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('product-form-modal')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Order Confirm Modal -->
+  <div class="modal-overlay hidden" id="order-modal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h3>Confirm Order</h3>
+        <button class="modal-close" onclick="closeModal('order-modal')">✕</button>
+      </div>
+      <div id="order-modal-body"></div>
+      <div style="display:flex;gap:0.75rem;margin-top:1.5rem;">
+        <button class="btn btn-primary" id="confirm-order-btn">Place Order</button>
+        <button class="btn btn-outline" onclick="closeModal('order-modal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    requireAuth();
+    const user = getUser();
+    buildNavbar('products');
+
+    // Show Admin button
+    if (isAdmin()) {
+      document.getElementById('add-product-btn').classList.remove('hidden');
+    }
+
+    let allProducts = [];
+    let selectedProduct = null;
+
+    /* ── Load Products ── */
+    async function loadProducts() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('type-filter').value = '';
+      const grid = document.getElementById('products-grid');
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-muted);"><span class="spinner"></span> Loading…</div>';
+      try {
+        allProducts = await ProductAPI.getAll();
+        renderGrid(allProducts);
+      } catch (err) {
+        showToast('Failed to load products', 'error');
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--danger);">Failed to load products</div>';
+      }
+    }
+
+    function renderGrid(products) {
+      const grid = document.getElementById('products-grid');
+      if (!products.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-muted);">No products found</div>';
+        return;
+      }
+      grid.innerHTML = products.map(p => `
+        <div class="product-card animate-fadeInUp" onclick="openProductDetail(${p.prId})">
+          <div class="product-card-image">💧</div>
+          <div class="product-card-body">
+            <div class="product-type-badge">${p.type || 'Purifier'}</div>
+            <div class="product-card-title">${p.name}</div>
+            <div class="product-card-price">${formatCurrency(p.price)}</div>
+            <div class="product-card-stock ${p.stock === 0 ? 'stock-none' : p.stock <= 5 ? 'stock-low' : ''}">
+              ${p.stock === 0 ? '❌ Out of stock' : p.stock <= 5 ? `⚠️ Only ${p.stock} left` : `✅ In stock (${p.stock})`}
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    /* ── Search & Filter ── */
+    let searchDebounce;
+    async function handleSearch(value) {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(async () => {
+        if (!value.trim()) { renderGrid(allProducts); return; }
+        try {
+          const results = await ProductAPI.search(value.trim());
+          renderGrid(results);
+        } catch (err) { renderGrid([]); }
+      }, 400);
+    }
+
+    async function handleFilter(value) {
+      if (!value) { renderGrid(allProducts); return; }
+      try {
+        const results = await ProductAPI.filterType(value);
+        renderGrid(results);
+      } catch (err) { renderGrid([]); }
+    }
+
+    /* ── Product Detail Modal ── */
+    function openProductDetail(prId) {
+      selectedProduct = allProducts.find(p => p.prId === prId);
+      if (!selectedProduct) return;
+      document.getElementById('modal-product-name').textContent = selectedProduct.name;
+      document.getElementById('modal-product-body').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+          <div><div class="form-label">Type</div><span style="color:var(--accent)">${selectedProduct.type || '—'}</span></div>
+          <div><div class="form-label">Price</div><span style="color:var(--primary);font-weight:800;font-size:1.3rem;">${formatCurrency(selectedProduct.price)}</span></div>
+          <div><div class="form-label">Stock</div><span>${selectedProduct.stock} units</span></div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Features</div>
+          <p style="color:var(--text-secondary);font-size:0.88rem;">${selectedProduct.features || '—'}</p>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Description</div>
+          <p style="color:var(--text-secondary);font-size:0.88rem;">${selectedProduct.description || '—'}</p>
+        </div>`;
+
+      const actions = document.getElementById('modal-actions');
+      if (isAdmin()) {
+        actions.innerHTML = `
+          <button class="btn btn-warning btn-sm" onclick="openEditProduct(${selectedProduct.prId})">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDeleteProduct(${selectedProduct.prId})">🗑️ Delete</button>`;
+      } else {
+        actions.innerHTML = selectedProduct.stock > 0
+          ? `<button class="btn btn-primary" onclick="openOrderModal()">🛒 Order Now</button>`
+          : `<button class="btn btn-outline" disabled>Out of Stock</button>`;
+      }
+      document.getElementById('product-detail-modal').classList.remove('hidden');
+    }
+
+    /* ── Order Modal ── */
+    function openOrderModal() {
+      closeModal('product-detail-modal');
+      document.getElementById('order-modal-body').innerHTML = `
+        <p style="color:var(--text-secondary);margin-bottom:1rem;">You are ordering:</p>
+        <div class="card" style="margin-bottom:1rem;">
+          <strong>${selectedProduct.name}</strong>
+          <div style="color:var(--primary);font-size:1.2rem;font-weight:800;margin-top:0.5rem;">${formatCurrency(selectedProduct.price)}</div>
+        </div>`;
+      document.getElementById('confirm-order-btn').onclick = placeOrder;
+      document.getElementById('order-modal').classList.remove('hidden');
+    }
+
+    async function placeOrder() {
+      const btn = document.getElementById('confirm-order-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Placing…';
+      try {
+        await OrderAPI.create({ productId: selectedProduct.prId, customerId: user.userId });
+        showToast('Order placed successfully! 🎉', 'success');
+        closeModal('order-modal');
+        loadProducts();
+      } catch (err) {
+        showToast(err.message || 'Failed to place order', 'error');
+      } finally {
+        btn.disabled = false; btn.innerHTML = 'Place Order';
+      }
+    }
+
+    /* ── Admin: Add/Edit Product ── */
+    function openProductModal(product = null) {
+      document.getElementById('edit-product-id').value = product?.prId || '';
+      document.getElementById('product-form-title').textContent = product ? 'Edit Product' : 'Add Product';
+      document.getElementById('pf-name').value        = product?.name || '';
+      document.getElementById('pf-type').value        = product?.type || '';
+      document.getElementById('pf-price').value       = product?.price || '';
+      document.getElementById('pf-stock').value       = product?.stock || '';
+      document.getElementById('pf-features').value   = product?.features || '';
+      document.getElementById('pf-description').value = product?.description || '';
+      document.getElementById('product-form-modal').classList.remove('hidden');
+    }
+
+    function openEditProduct(prId) {
+      const product = allProducts.find(p => p.prId === prId);
+      closeModal('product-detail-modal');
+      openProductModal(product);
+    }
+
+    document.getElementById('product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-product-id').value;
+      const payload = {
+        name:        document.getElementById('pf-name').value.trim(),
+        type:        document.getElementById('pf-type').value.trim(),
+        price:       parseFloat(document.getElementById('pf-price').value),
+        stock:       parseInt(document.getElementById('pf-stock').value) || 0,
+        features:    document.getElementById('pf-features').value.trim(),
+        description: document.getElementById('pf-description').value.trim(),
+      };
+      if (!payload.name || !payload.price) { showToast('Name and price are required', 'error'); return; }
+      const btn = document.getElementById('product-save-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving…';
+      try {
+        if (id) { await ProductAPI.update(id, payload); showToast('Product updated!', 'success'); }
+        else     { await ProductAPI.create(payload);    showToast('Product created!', 'success'); }
+        closeModal('product-form-modal');
+        loadProducts();
+      } catch (err) { showToast(err.message || 'Save failed', 'error'); }
+      finally { btn.disabled = false; btn.innerHTML = 'Save Product'; }
+    });
+
+    async function confirmDeleteProduct(prId) {
+      if (!confirm('Delete this product permanently?')) return;
+      try {
+        await ProductAPI.delete(prId);
+        showToast('Product deleted', 'success');
+        closeModal('product-detail-modal');
+        loadProducts();
+      } catch (err) { showToast(err.message || 'Delete failed', 'error'); }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    loadProducts();
+    initChatbot();
+  </script>
+</body>
+</html>

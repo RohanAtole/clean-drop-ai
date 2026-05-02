@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Payments – CleanDrop AI</title>
+  <meta name="description" content="Customer payment history on CleanDrop AI."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+  <div id="navbar-container"></div>
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="page-header">
+      <h1>💳 My Payments</h1>
+      <p class="page-subtitle">Your payment history and transaction records</p>
+    </div>
+    <div class="card">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Payment ID</th>
+              <th>Order ID</th>
+              <th>Amount</th>
+              <th>Method</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="my-payments-tbody">
+            <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div id="toast-container"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    requireAuth();
+    const user = getUser();
+    buildNavbar('payments');
+
+    async function loadMyPayments() {
+      try {
+        const payments = await PaymentAPI.getByCustomer(user.userId);
+        const tbody = document.getElementById('my-payments-tbody');
+        if (!payments.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No payments yet</td></tr>';
+          return;
+        }
+        tbody.innerHTML = payments.reverse().map(p => `
+          <tr>
+            <td><strong>#${p.pId}</strong></td>
+            <td>#${p.order?.oId || '—'}</td>
+            <td style="color:var(--primary);font-weight:700;">${formatCurrency(p.amount)}</td>
+            <td>${p.method}</td>
+            <td>${formatDate(p.payDate)}</td>
+            <td>${statusBadge(p.status)}</td>
+          </tr>`).join('');
+      } catch (err) {
+        showToast('Failed to load payments', 'error');
+      }
+    }
+    loadMyPayments();
+    initChatbot();
+  </script>
+</body>
+</html>

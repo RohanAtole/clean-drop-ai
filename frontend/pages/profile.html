@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profile – CleanDrop AI</title>
+  <meta name="description" content="View and update your CleanDrop AI profile information."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .profile-avatar {
+      width: 80px; height: 80px;
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 6px 20px var(--primary-glow);
+    }
+    .profile-header { text-align: center; margin-bottom: 2rem; }
+    .profile-role-badge {
+      display: inline-block;
+      padding: 0.25rem 0.9rem;
+      background: rgba(0,180,216,0.12);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="navbar-container"></div>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="page-header">
+      <h1>👤 My Profile</h1>
+      <p class="page-subtitle">Manage your account information</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:1.5rem;align-items:start;" id="profile-layout">
+
+      <!-- Left: Avatar Card -->
+      <div class="card profile-header">
+        <div class="profile-avatar" id="avatar-icon">👤</div>
+        <h3 id="profile-fullname">—</h3>
+        <div style="color:var(--text-muted);font-size:0.88rem;" id="profile-email">—</div>
+        <div class="profile-role-badge" id="profile-role-badge">—</div>
+      </div>
+
+      <!-- Right: Edit Form -->
+      <div class="card">
+        <h3 class="mb-md">✏️ Edit Profile</h3>
+        <form id="profile-form" novalidate>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+            <div class="form-group">
+              <label class="form-label" for="pf-fullname">Full Name</label>
+              <input class="form-control" id="pf-fullname" type="text" placeholder="Full name"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pf-email">Email</label>
+              <input class="form-control" id="pf-email" type="email" placeholder="your@email.com"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pf-contact">Contact</label>
+              <input class="form-control" id="pf-contact" type="text" placeholder="Phone number"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pf-gender">Gender</label>
+              <select class="form-control" id="pf-gender">
+                <option value="">Select…</option>
+                <option value="MALE">Male</option>
+                <option value="FEMALE">Female</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pf-address">Address</label>
+            <textarea class="form-control" id="pf-address" placeholder="Your address"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="profile-save-btn">Save Changes</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    requireAuth();
+    const user = getUser();
+    buildNavbar('profile');
+
+    async function loadProfile() {
+      try {
+        let profile;
+        if (user.role === 'ADMIN') {
+          profile = await ProfileAPI.getAdmin(user.userId);
+        } else {
+          profile = await ProfileAPI.getCustomer(user.userId);
+        }
+
+        // Populate header
+        document.getElementById('profile-fullname').textContent = profile.fullname;
+        document.getElementById('profile-email').textContent    = profile.email;
+        document.getElementById('profile-role-badge').textContent = user.role;
+        document.getElementById('avatar-icon').textContent = user.role === 'ADMIN' ? '🛡️' : '👤';
+
+        // Populate form
+        document.getElementById('pf-fullname').value = profile.fullname;
+        document.getElementById('pf-email').value    = profile.email;
+        document.getElementById('pf-contact').value  = profile.contact || '';
+        document.getElementById('pf-gender').value   = profile.gender || '';
+        document.getElementById('pf-address').value  = profile.address || '';
+      } catch (err) {
+        showToast('Failed to load profile', 'error');
+      }
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        fullname: document.getElementById('pf-fullname').value.trim(),
+        email:    document.getElementById('pf-email').value.trim(),
+        contact:  document.getElementById('pf-contact').value.trim(),
+        gender:   document.getElementById('pf-gender').value || null,
+        address:  document.getElementById('pf-address').value.trim(),
+      };
+
+      const btn = document.getElementById('profile-save-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving…';
+
+      try {
+        if (user.role === 'ADMIN') {
+          await ProfileAPI.updateAdmin(user.userId, payload);
+        } else {
+          await ProfileAPI.updateCustomer(user.userId, payload);
+        }
+        showToast('Profile updated successfully!', 'success');
+        // Update displayed name
+        document.getElementById('profile-fullname').textContent = payload.fullname;
+        document.getElementById('profile-email').textContent    = payload.email;
+      } catch (err) {
+        showToast(err.message || 'Update failed', 'error');
+      } finally {
+        btn.disabled = false; btn.innerHTML = 'Save Changes';
+      }
+    });
+
+    loadProfile();
+    initChatbot();
+  </script>
+</body>
+</html>

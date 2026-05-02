@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Orders – CleanDrop AI</title>
+  <meta name="description" content="View and manage your water purifier orders on CleanDrop AI."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+  <div id="navbar-container"></div>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="page-header">
+      <h1>📦 My Orders</h1>
+      <p class="page-subtitle">Track and manage your water purifier orders</p>
+    </div>
+
+    <div class="card">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Product</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="my-orders-tbody">
+            <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal-overlay hidden" id="payment-modal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h3>💳 Make Payment</h3>
+        <button class="modal-close" onclick="document.getElementById('payment-modal').classList.add('hidden')">✕</button>
+      </div>
+      <div id="payment-modal-body"></div>
+      <div class="form-group mt-md">
+        <label class="form-label" for="payment-method">Payment Method</label>
+        <select class="form-control" id="payment-method">
+          <option value="UPI">📱 UPI</option>
+          <option value="CARD">💳 Card</option>
+          <option value="NET_BANKING">🌐 Net Banking</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-top:1rem;">
+        <button class="btn btn-primary" id="pay-now-btn">Pay Now</button>
+        <button class="btn btn-outline" onclick="document.getElementById('payment-modal').classList.add('hidden')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    requireAuth();
+    const user = getUser();
+    buildNavbar('orders');
+
+    let currentPayOrder = null;
+
+    async function loadMyOrders() {
+      try {
+        const orders = await OrderAPI.getByCustomer(user.userId);
+        renderMyOrders(orders.reverse());
+      } catch (err) {
+        showToast('Failed to load orders', 'error');
+      }
+    }
+
+    function renderMyOrders(orders) {
+      const tbody = document.getElementById('my-orders-tbody');
+      if (!orders.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">
+          No orders yet. <a href="products.html">Browse products →</a></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = orders.map(order => `
+        <tr>
+          <td><strong>#${order.oId}</strong></td>
+          <td>${order.product?.name || '—'}</td>
+          <td>${formatDate(order.orderDate)}</td>
+          <td>${formatCurrency(order.fare || 0)}</td>
+          <td>${statusBadge(order.status)}</td>
+          <td>
+            ${order.status === 'PENDING' ?
+              `<button class="btn btn-danger btn-sm" onclick="cancelOrder(${order.oId})">✕ Cancel</button>` : ''}
+            ${order.status === 'ACCEPTED' ?
+              `<button class="btn btn-primary btn-sm" onclick="openPayment(${order.oId}, ${order.fare})">💳 Pay</button>` : ''}
+          </td>
+        </tr>`).join('');
+    }
+
+    async function cancelOrder(orderId) {
+      if (!confirm('Cancel this order?')) return;
+      try {
+        await OrderAPI.cancel(orderId);
+        showToast('Order cancelled', 'success');
+        loadMyOrders();
+      } catch (err) { showToast(err.message || 'Cancel failed', 'error'); }
+    }
+
+    function openPayment(orderId, fare) {
+      currentPayOrder = { orderId, fare };
+      document.getElementById('payment-modal-body').innerHTML = `
+        <div class="card mb-sm">
+          <div style="color:var(--text-secondary);font-size:0.88rem;">Order #${orderId}</div>
+          <div style="color:var(--primary);font-size:1.5rem;font-weight:800;">${formatCurrency(fare)}</div>
+        </div>`;
+      document.getElementById('payment-modal').classList.remove('hidden');
+      document.getElementById('pay-now-btn').onclick = processPayment;
+    }
+
+    async function processPayment() {
+      const method = document.getElementById('payment-method').value;
+      const btn = document.getElementById('pay-now-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Processing…';
+      try {
+        await PaymentAPI.initiate({
+          orderId: currentPayOrder.orderId,
+          customerId: user.userId,
+          amount: currentPayOrder.fare,
+          method,
+        });
+        showToast('Payment successful! 🎉', 'success');
+        document.getElementById('payment-modal').classList.add('hidden');
+        loadMyOrders();
+      } catch (err) { showToast(err.message || 'Payment failed', 'error'); }
+      finally { btn.disabled = false; btn.innerHTML = 'Pay Now'; }
+    }
+
+    loadMyOrders();
+    initChatbot();
+  </script>
+</body>
+</html>

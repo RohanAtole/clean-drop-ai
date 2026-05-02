@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login / Register – CleanDrop AI</title>
+  <meta name="description" content="Sign in or register for CleanDrop AI – Smart Water Purifier Management System."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .auth-container { width: 100%; max-width: 460px; padding: 1rem; position: relative; z-index: 1; }
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .auth-logo .logo-icon {
+      width: 60px; height: 60px;
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      border-radius: 18px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+      box-shadow: 0 8px 30px var(--primary-glow);
+      margin-bottom: 1rem;
+    }
+    .auth-logo h1 { font-size: 1.9rem; }
+    .auth-logo p  { font-size: 0.88rem; color: var(--text-muted); margin-top: 0.25rem; }
+    .auth-tabs {
+      display: flex;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      margin-bottom: 1.75rem;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 0.6rem;
+      text-align: center;
+      border-radius: calc(var(--radius-md) - 4px);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all var(--transition);
+      border: none;
+      background: none;
+    }
+    .auth-tab.active {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      box-shadow: 0 2px 10px var(--primary-glow);
+    }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 420px) { .form-row { grid-template-columns: 1fr; } }
+    .divider {
+      display: flex; align-items: center; gap: 0.75rem;
+      margin: 1.2rem 0; color: var(--text-muted); font-size: 0.8rem;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-container animate-fadeInUp">
+    <div class="auth-logo">
+      <div class="logo-icon">💧</div>
+      <h1>CleanDrop <span style="color:var(--primary)">AI</span></h1>
+      <p>Smart Water Purifier Management</p>
+    </div>
+
+    <div class="card">
+      <!-- Tab Toggle -->
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" id="login-tab" onclick="switchTab('login')" role="tab" aria-selected="true">🔐 Login</button>
+        <button class="auth-tab" id="register-tab" onclick="switchTab('register')" role="tab" aria-selected="false">✨ Register</button>
+      </div>
+
+      <!-- ── LOGIN FORM ── -->
+      <form class="auth-form active" id="login-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="login-role">Account Type</label>
+          <select class="form-control" id="login-role" required>
+            <option value="">Select role…</option>
+            <option value="ADMIN">🛡️ Admin</option>
+            <option value="CUSTOMER">👤 Customer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-username">Username</label>
+          <input class="form-control" type="text" id="login-username" placeholder="Enter your username" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input class="form-control" type="password" id="login-password" placeholder="Enter your password" required/>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="login-submit-btn">
+          Login
+        </button>
+        <div class="divider">Test Credentials</div>
+        <div style="background:rgba(0,180,216,0.06);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem;font-size:0.8rem;color:var(--text-muted);">
+          <strong style="color:var(--text-secondary)">Admin:</strong> admin / admin123 &nbsp;|&nbsp;
+          <strong style="color:var(--text-secondary)">Customer:</strong> john_doe / customer123
+        </div>
+      </form>
+
+      <!-- ── REGISTER FORM ── -->
+      <form class="auth-form" id="register-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="reg-role">Register As</label>
+          <select class="form-control" id="reg-role" required>
+            <option value="">Select role…</option>
+            <option value="ADMIN">🛡️ Admin</option>
+            <option value="CUSTOMER">👤 Customer</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reg-username">Username</label>
+            <input class="form-control" type="text" id="reg-username" placeholder="Unique username" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-fullname">Full Name</label>
+            <input class="form-control" type="text" id="reg-fullname" placeholder="Your full name" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-email">Email Address</label>
+          <input class="form-control" type="email" id="reg-email" placeholder="you@example.com" required/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reg-password">Password</label>
+            <input class="form-control" type="password" id="reg-password" placeholder="Min. 6 characters" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-contact">Contact</label>
+            <input class="form-control" type="text" id="reg-contact" placeholder="Phone number"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reg-gender">Gender</label>
+            <select class="form-control" id="reg-gender">
+              <option value="">Select…</option>
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-address">Address</label>
+            <input class="form-control" type="text" id="reg-address" placeholder="Your address"/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="register-submit-btn">
+          Create Account
+        </button>
+      </form>
+    </div>
+
+    <a href="../index.html" class="back-link">← Back to Home</a>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    // Switch between Login and Register tabs
+    function switchTab(tab) {
+      document.getElementById('login-form').classList.toggle('active', tab === 'login');
+      document.getElementById('register-form').classList.toggle('active', tab === 'register');
+      document.getElementById('login-tab').classList.toggle('active', tab === 'login');
+      document.getElementById('register-tab').classList.toggle('active', tab === 'register');
+    }
+
+    // Auto-switch to register if URL has #register
+    if (window.location.hash === '#register') switchTab('register');
+
+    // Redirect if already logged in
+    if (sessionStorage.getItem('cd_token')) {
+      window.location.href = 'dashboard.html';
+    }
+
+    /* ── LOGIN SUBMIT ── */
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const role     = document.getElementById('login-role').value;
+      const loginname= document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      if (!role || !loginname || !password) {
+        showToast('Please fill in all required fields', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Logging in…';
+
+      try {
+        const data = await AuthAPI.login({ role, loginname, password });
+        // Persist token and user info
+        sessionStorage.setItem('cd_token', data.token);
+        sessionStorage.setItem('cd_user', JSON.stringify({
+          userId: data.userId, role: data.role,
+          fullname: data.fullname, loginname: data.loginname,
+        }));
+        showToast(`Welcome back, ${data.fullname}!`, 'success');
+        setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+      } catch (err) {
+        showToast(err.message || 'Login failed', 'error');
+        btn.disabled = false;
+        btn.innerHTML = 'Login';
+      }
+    });
+
+    /* ── REGISTER SUBMIT ── */
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const role     = document.getElementById('reg-role').value;
+      const loginname= document.getElementById('reg-username').value.trim();
+      const fullname = document.getElementById('reg-fullname').value.trim();
+      const email    = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const contact  = document.getElementById('reg-contact').value.trim();
+      const gender   = document.getElementById('reg-gender').value;
+      const address  = document.getElementById('reg-address').value.trim();
+
+      if (!role || !loginname || !fullname || !email || !password) {
+        showToast('Please fill all required fields', 'error');
+        return;
+      }
+      if (password.length < 6) {
+        showToast('Password must be at least 6 characters', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('register-submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Creating account…';
+
+      try {
+        const data = await AuthAPI.register({ role, loginname, password, fullname, email, contact, gender, address });
+        showToast(data.message || 'Account created!', 'success');
+        setTimeout(() => switchTab('login'), 1200);
+      } catch (err) {
+        showToast(err.message || 'Registration failed', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Create Account';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Chatbot Management – CleanDrop AI</title>
+  <meta name="description" content="Admin panel to manage chatbot FAQ entries for CleanDrop AI."/>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+  <div id="navbar-container"></div>
+
+  <div class="container" style="position:relative;z-index:1;">
+    <div class="page-header">
+      <div class="flex-between" style="flex-wrap:wrap;gap:1rem;">
+        <div>
+          <h1>🤖 Chatbot FAQ Management</h1>
+          <p class="page-subtitle">Add and manage frequently asked questions for the AI assistant</p>
+        </div>
+        <button class="btn btn-primary" onclick="openFaqModal()">+ Add FAQ</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Question (FAQ)</th>
+              <th>Response</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="faq-tbody">
+            <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit FAQ Modal -->
+  <div class="modal-overlay hidden" id="faq-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="faq-modal-title">Add FAQ</h3>
+        <button class="modal-close" onclick="closeFaqModal()">✕</button>
+      </div>
+      <form id="faq-form" novalidate>
+        <input type="hidden" id="edit-faq-id"/>
+        <div class="form-group">
+          <label class="form-label" for="faq-question">Question *</label>
+          <textarea class="form-control" id="faq-question" placeholder="Enter the FAQ question…" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="faq-response">Response *</label>
+          <textarea class="form-control" id="faq-response" placeholder="Enter the FAQ answer…" style="min-height:120px;" required></textarea>
+        </div>
+        <div style="display:flex;gap:0.75rem;">
+          <button type="submit" class="btn btn-primary" id="faq-save-btn">Save FAQ</button>
+          <button type="button" class="btn btn-outline" onclick="closeFaqModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/utils.js"></script>
+  <script>
+    requireAdmin();
+    const user = getUser();
+    buildNavbar('chatbot');
+
+    let allFaqs = [];
+
+    async function loadFaqs() {
+      try {
+        allFaqs = await ChatbotAPI.getFaqs();
+        renderFaqs(allFaqs);
+      } catch (err) {
+        showToast('Failed to load FAQs', 'error');
+      }
+    }
+
+    function renderFaqs(faqs) {
+      const tbody = document.getElementById('faq-tbody');
+      if (!faqs.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">No FAQs found</td></tr>';
+        return;
+      }
+      tbody.innerHTML = faqs.map(f => `
+        <tr>
+          <td><strong>#${f.chatbotId}</strong></td>
+          <td style="max-width:260px;">${f.faq}</td>
+          <td style="max-width:320px;color:var(--text-muted);font-size:0.85rem;">${f.response.substring(0, 100)}…</td>
+          <td>
+            <button class="btn btn-warning btn-sm" onclick="openFaqModal(${f.chatbotId})">✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteFaq(${f.chatbotId})">🗑️</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function openFaqModal(faqId = null) {
+      const faq = faqId ? allFaqs.find(f => f.chatbotId === faqId) : null;
+      document.getElementById('edit-faq-id').value   = faq?.chatbotId || '';
+      document.getElementById('faq-modal-title').textContent = faq ? 'Edit FAQ' : 'Add FAQ';
+      document.getElementById('faq-question').value  = faq?.faq || '';
+      document.getElementById('faq-response').value  = faq?.response || '';
+      document.getElementById('faq-modal').classList.remove('hidden');
+    }
+    function closeFaqModal() {
+      document.getElementById('faq-modal').classList.add('hidden');
+    }
+
+    document.getElementById('faq-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id       = document.getElementById('edit-faq-id').value;
+      const faq      = document.getElementById('faq-question').value.trim();
+      const response = document.getElementById('faq-response').value.trim();
+      if (!faq || !response) { showToast('Both fields are required', 'error'); return; }
+
+      const btn = document.getElementById('faq-save-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving…';
+      try {
+        await ChatbotAPI.manage({ chatbotId: id || null, faq, response, adminId: user.userId });
+        showToast(id ? 'FAQ updated!' : 'FAQ added!', 'success');
+        closeFaqModal();
+        loadFaqs();
+      } catch (err) { showToast(err.message || 'Save failed', 'error'); }
+      finally { btn.disabled = false; btn.innerHTML = 'Save FAQ'; }
+    });
+
+    async function deleteFaq(faqId) {
+      if (!confirm('Delete this FAQ?')) return;
+      try {
+        await ChatbotAPI.delete(faqId);
+        showToast('FAQ deleted', 'success');
+        loadFaqs();
+      } catch (err) { showToast(err.message || 'Delete failed', 'error'); }
+    }
+
+    loadFaqs();
+    initChatbot();
+  </script>
+</body>
+</html>
